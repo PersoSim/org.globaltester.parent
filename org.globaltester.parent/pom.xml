@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.globaltester</groupId>
   <artifactId>org.globaltester.parent</artifactId>
-  <version>4.1.13-SNAPSHOT</version>
+  <version>4.1.11-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <properties>
@@ -129,7 +129,7 @@
             <artifact>
               <groupId>org.globaltester</groupId>
               <artifactId>org.globaltester.parent.target</artifactId>
-              <version>4.1.13-SNAPSHOT</version>
+              <version>4.1.11-SNAPSHOT</version>
             </artifact>
           </target>
           <!-- <pomDependencies>consider</pomDependencies> -->
