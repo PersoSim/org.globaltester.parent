@@ -11,6 +11,17 @@
   <artifactId>org.globaltester.parent.test</artifactId>
   <version>4.3.1-SNAPSHOT</version>
   <packaging>pom</packaging>
+
+  <properties>
+    <!-- Tycho test bundles keep their tests in src/, not src/test/java, so Sonar has to be told
+         explicitly. Without it the analysis treats them as production code and reports e.g. java:S5960
+         ("Assertions should not be used in production code") for every assertion. sonar.sources has to be
+         cleared as well: these bundles contain test code only, and the same folder must not be indexed as
+         main and test sources at once. -->
+    <sonar.sources></sonar.sources>
+    <sonar.tests>src</sonar.tests>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>junit</groupId>
