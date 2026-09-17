@@ -20,6 +20,49 @@
       </activation>
       <build>
         <plugins>
+          <!-- What report-aggregate measures is exactly the dependency list of the coverage project below,
+               not the module list of the reactor. A module that is missing there is left out of the report
+               without anything going red, and the analysis that reads the report then states a number over a
+               smaller code base. This step compares both before the build does any work.
+               The tool lives in org.globaltester.dev.tools, which is a module of the universe reactor only
+               (commented out for the platform, absent for the RCP), so its one source file is compiled here
+               instead of being taken from the reactor. Where that repository is not checked out at all, the
+               check says so and the build goes on - it is a check, not a prerequisite. -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <version>${maven-antrun-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>checkCoverageCompleteness</id>
+                <phase>validate</phase>
+                <goals>
+                  <goal>run</goal>
+                </goals>
+                <configuration>
+                  <target xmlns:if="ant:if" xmlns:unless="ant:unless">
+                    <property name="coverageCheckSources"
+                      location="${basedir}/../../org.globaltester.dev/org.globaltester.dev.tools/src"/>
+                    <property name="coverageCheckClasses" location="${project.build.directory}/coverage-check"/>
+                    <available property="coverageCheckAvailable"
+                      file="${coverageCheckSources}/org/globaltester/dev/tools/CoverageCompleteness.java"/>
+                    <echo unless:set="coverageCheckAvailable"
+                      message="org.globaltester.dev is not checked out - skipping the coverage completeness check"/>
+                    <mkdir if:set="coverageCheckAvailable" dir="${coverageCheckClasses}"/>
+                    <javac if:set="coverageCheckAvailable" srcdir="${coverageCheckSources}"
+                      destdir="${coverageCheckClasses}" release="17" debug="false" includeantruntime="false"
+                      includes="org/globaltester/dev/tools/CoverageCompleteness.java"/>
+                    <!-- The releng POM is found next to the coverage project, so this stays the same for
+                         every product that inherits this profile. -->
+                    <java if:set="coverageCheckAvailable" classname="org.globaltester.dev.tools.CoverageCompleteness"
+                      classpath="${coverageCheckClasses}" fork="true" failonerror="true">
+                      <arg value="${basedir}/pom.xml"/>
+                    </java>
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
           <plugin>
             <groupId>org.jacoco</groupId>
             <artifactId>jacoco-maven-plugin</artifactId>

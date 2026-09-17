@@ -11,6 +11,17 @@
   <artifactId>org.globaltester.parent.test</artifactId>
   <version>4.3.1-SNAPSHOT</version>
   <packaging>pom</packaging>
+
+  <properties>
+    <!-- Tycho test bundles keep their tests in src/ instead of src/test/java, so Sonar has to be told
+         explicitly. Without it the analysis treats them as production code and reports e.g. java:S5960
+         ("Assertions should not be used in production code") for every assertion. sonar.sources has to be
+         cleared as well: these bundles contain test code only, and the same folder must not be indexed as
+         main and test sources at once. -->
+    <sonar.sources/>
+    <sonar.tests>src</sonar.tests>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>junit</groupId>
@@ -21,10 +32,271 @@
   </dependencies>
 
   <profiles>
+    <!-- The SWT fragment of the machine the tests run on has to be the first one on the test classpath.
+         org.globaltester.parent configures all five target environments, because the product is materialized
+         for all of them, and a test bundle inherits that: Tycho then puts all five SWT fragments on one flat
+         classpath, in exactly the order of that list, and org.eclipse.swt.internal.Library is loaded from
+         whichever comes first. With linux listed first, every test on Windows that touches an SWT class died
+         with "Could not load SWT library ... swt-gtk-<n>.dll" (32 errors in de.persosim.rcp.test alone),
+         while the same run was green on Linux for that very reason. So the list is the same five, only
+         rotated so that the running platform leads. Measured alternatives that do not work: cutting the list
+         down to one environment leaves the other four fragments on the classpath (the target definition is
+         read in feature mode, so the RCP feature brings them all in), removing them with <filters> breaks the
+         resolution (org.eclipse.swt requires each fragment under a platform filter), doing both at once
+         breaks the resolution of other bundles, and maven-surefire's classpathDependencyExcludes never sees
+         these entries because Tycho hands surefire raw classpath elements rather than Maven artifacts.
+         A platform none of these profiles matches keeps the inherited order. -->
+    <profile>
+      <id>test-swt-fragment-windows-x86-64</id>
+      <activation>
+        <os>
+          <family>windows</family>
+          <arch>amd64</arch>
+        </os>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.eclipse.tycho</groupId>
+            <artifactId>target-platform-configuration</artifactId>
+            <version>${tycho.version}</version>
+            <configuration>
+              <environments combine.self="override">
+                <environment>
+                  <os>win32</os>
+                  <ws>win32</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>linux</os>
+                  <ws>gtk</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>linux</os>
+                  <ws>gtk</ws>
+                  <arch>aarch64</arch>
+                </environment>
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>aarch64</arch>
+                </environment>
+              </environments>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>test-swt-fragment-linux-x86-64</id>
+      <activation>
+        <os>
+          <name>linux</name>
+          <arch>amd64</arch>
+        </os>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.eclipse.tycho</groupId>
+            <artifactId>target-platform-configuration</artifactId>
+            <version>${tycho.version}</version>
+            <configuration>
+              <environments combine.self="override">
+                <environment>
+                  <os>linux</os>
+                  <ws>gtk</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>linux</os>
+                  <ws>gtk</ws>
+                  <arch>aarch64</arch>
+                </environment>
+                <environment>
+                  <os>win32</os>
+                  <ws>win32</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>aarch64</arch>
+                </environment>
+              </environments>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>test-swt-fragment-linux-aarch64</id>
+      <activation>
+        <os>
+          <name>linux</name>
+          <arch>aarch64</arch>
+        </os>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.eclipse.tycho</groupId>
+            <artifactId>target-platform-configuration</artifactId>
+            <version>${tycho.version}</version>
+            <configuration>
+              <environments combine.self="override">
+                <environment>
+                  <os>linux</os>
+                  <ws>gtk</ws>
+                  <arch>aarch64</arch>
+                </environment>
+                <environment>
+                  <os>linux</os>
+                  <ws>gtk</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>win32</os>
+                  <ws>win32</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>aarch64</arch>
+                </environment>
+              </environments>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>test-swt-fragment-macosx-x86-64</id>
+      <activation>
+        <os>
+          <family>mac</family>
+          <arch>x86_64</arch>
+        </os>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.eclipse.tycho</groupId>
+            <artifactId>target-platform-configuration</artifactId>
+            <version>${tycho.version}</version>
+            <configuration>
+              <environments combine.self="override">
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>linux</os>
+                  <ws>gtk</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>linux</os>
+                  <ws>gtk</ws>
+                  <arch>aarch64</arch>
+                </environment>
+                <environment>
+                  <os>win32</os>
+                  <ws>win32</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>aarch64</arch>
+                </environment>
+              </environments>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>test-swt-fragment-macosx-aarch64</id>
+      <activation>
+        <os>
+          <family>mac</family>
+          <arch>aarch64</arch>
+        </os>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.eclipse.tycho</groupId>
+            <artifactId>target-platform-configuration</artifactId>
+            <version>${tycho.version}</version>
+            <configuration>
+              <environments combine.self="override">
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>aarch64</arch>
+                </environment>
+                <environment>
+                  <os>linux</os>
+                  <ws>gtk</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>linux</os>
+                  <ws>gtk</ws>
+                  <arch>aarch64</arch>
+                </environment>
+                <environment>
+                  <os>win32</os>
+                  <ws>win32</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>x86_64</arch>
+                </environment>
+              </environments>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
     <profile>
       <id>maven-surefire</id>
+      <!-- Not activeByDefault: such a profile is dropped as soon as another profile of the same POM is
+           activated by a condition, which the platform profiles above are - measured with
+           help:effective-pom, where the maven-surefire-plugin was gone from the build altogether, so the run
+           would have executed no test at all. A negated property is active unless it is asked for
+           (-DskipMavenSurefire), and an explicit -P !maven-surefire still switches it off. -->
       <activation>
-        <activeByDefault>true</activeByDefault>
+        <property>
+          <name>!skipMavenSurefire</name>
+        </property>
       </activation>
 	  <build>
 	    <plugins>
