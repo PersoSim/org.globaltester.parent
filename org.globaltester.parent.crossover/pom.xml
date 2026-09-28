@@ -15,10 +15,13 @@
 
   <properties>
     <!-- tycho-surefire waits forever for a test fork by default (forkedProcessTimeoutInSeconds, read from
-         this property). A SWTBot test that ended up on the UI thread once blocked a verify run for two
-         days. The timeout applies to the whole fork, i.e. to all tests of one bundle, so it is generous;
-         override with -Dsurefire.timeout=<seconds>, 0 waits forever. -->
-    <surefire.timeout>3600</surefire.timeout>
+         this property). The timeout applies to the whole fork, i.e. to all tests of one bundle, not to a single
+         test. The script crossovers run one campaign per test class, about a minute each, and a single
+         campaign is already bounded by TestBase.executeTests; 3600 s killed tr03105_part3_3 after 13 classes,
+         and tr_rf_protocol_testing_part4 has 194 of them. So the default is four hours. The SWTBot bundles,
+         where a hang is the realistic failure, set a tighter value in their own POM.
+         Override with -Dsurefire.timeout=<seconds>, 0 waits forever. -->
+    <surefire.timeout>14400</surefire.timeout>
   </properties>
 
   <profiles>
