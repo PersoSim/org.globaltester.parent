@@ -13,6 +13,14 @@
   <version>4.3.1-SNAPSHOT</version>
   <packaging>pom</packaging>
 
+  <properties>
+    <!-- tycho-surefire waits forever for a test fork by default (forkedProcessTimeoutInSeconds, read from
+         this property). A SWTBot test that ended up on the UI thread once blocked a verify run for two
+         days. The timeout applies to the whole fork, i.e. to all tests of one bundle, so it is generous;
+         override with -Dsurefire.timeout=<seconds>, 0 waits forever. -->
+    <surefire.timeout>3600</surefire.timeout>
+  </properties>
+
   <profiles>
     <profile>
       <id>tycho-surefire</id>
