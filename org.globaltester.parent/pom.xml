@@ -258,7 +258,7 @@
     <profile>
       <id>jscoverage</id>
       <properties>
-        <gt.js.coverage.argLine>-Dgt.js.coverage.lcov=${project.basedir}/../../js-coverage/lcov.info -Dgt.js.coverage.checkoutRoot=${project.basedir}/../.. -Dgt.js.coverage.run=${maven.build.timestamp}</gt.js.coverage.argLine>
+        <gt.js.coverage.argLine>"-Dgt.js.coverage.lcov=${project.basedir}/../../js-coverage/lcov.info" "-Dgt.js.coverage.checkoutRoot=${project.basedir}/../.." "-Dgt.js.coverage.run=${maven.build.timestamp}"</gt.js.coverage.argLine>
       </properties>
     </profile>
     <profile>
