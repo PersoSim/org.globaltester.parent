@@ -28,21 +28,31 @@
          root. Every module reads the whole file and keeps the records of its own files, so the analysis
          logs unresolved paths for the rest - that is expected, not an error. -->
 	<sonar.javascript.lcov.reportPaths>../../js-coverage/lcov.info</sonar.javascript.lcov.reportPaths>
-	<!-- The test cases (.gt), suites (.gtsuite), specifications (.gtspec) and profile mappings (.gtmapping)
-         are XML, but only files ending in one of these suffixes are indexed as XML. The first three entries
-         are the default of the XML analyser shipped with SonarQube 9.9 (sonar-xml 2.7); a scanner value
-         replaces the server value, so the default has to be repeated here. The JavaScript inside the CDATA
-         sections is still not analysed as JavaScript - that needs extraction into .js files. -->
-	<sonar.xml.file.suffixes>.xml,.xsd,.xsl,.gt,.gtsuite,.gtspec,.gtmapping</sonar.xml.file.suffixes>
+	<!-- Only the default of the XML analyser shipped with SonarQube 9.9 (sonar-xml 2.7). It is repeated here
+         because a scanner value replaces the server value, so the analysis does not depend on what the server
+         holds. The GlobalTester formats are deliberately not listed: test cases (.gt) are analysed through the
+         JavaScript that the profile gt-javascript extracts into target/gt-js - as XML they counted the same
+         lines a second time on a server licensed by lines of code; suites (.gtsuite) and specifications (.gtspec) are
+         lists and structure only, and a profile mapping (.gtmapping) is no XML at all. -->
+	<sonar.xml.file.suffixes>.xml,.xsd,.xsl</sonar.xml.file.suffixes>
+	<!-- The JavaScript of the test cases is analysed through target/gt-js (see the profile gt-javascript), and
+         their code is copied a lot - 10186 sections, 4655 of them distinct - so the duplication detection would
+         mostly report the test case structure. junit-src/** is the value the server holds (measured on
+         sonarqube-develop, inherited by globaltester and globaltester_develop); a scanner value replaces it. -->
+	<sonar.cpd.exclusions>junit-src/**,**/target/gt-js/**</sonar.cpd.exclusions>
 	<!-- Node.js for SonarJS: without it the *.js files are indexed but not analysed. SonarJS 9.13 (bundled
          with SonarQube 9.9) requires Node.js 14.17 or later and recommends 16 or 18. The frontend-maven-plugin
-         (see pluginManagement) unpacks it into the target directory of the releng project, the project the
-         scanner reads this property from, so the build agents need no installation. The archive is cached in
-         the local Maven repository (com/github/eirslett/node), so offline builds work after the first one.
-         On Windows the executable is node.exe - see the profile nodejs-windows. -->
+         (see pluginManagement) unpacks it once per build into the target directory of the project Maven was
+         started in - the releng. The path must not depend on the module: the JavaScript sensor runs per module
+         and reads this property there (measured: with ${project.build.directory} every script bundle looked
+         for its own target/node and the analysis failed with "Provided Node.js executable file does not
+         exist"). The archive is cached in the local Maven repository (com/github/eirslett/node), so offline
+         builds work after the first one. On Windows the executable is node.exe - see the profile
+         nodejs-windows. -->
+	<gt.nodejs.installDirectory>${maven.multiModuleProjectDirectory}/target</gt.nodejs.installDirectory>
 	<frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
 	<gt.nodejs.version>v18.20.8</gt.nodejs.version>
-	<sonar.nodejs.executable>${project.build.directory}/node/node</sonar.nodejs.executable>
+	<sonar.nodejs.executable>${gt.nodejs.installDirectory}/node/node</sonar.nodejs.executable>
 
     <sonar-maven-plugin.version>4.0.0.4121</sonar-maven-plugin.version>
     <sonar.scm.disabled>true</sonar.scm.disabled>
@@ -205,7 +215,7 @@
               </goals>
               <configuration>
                 <nodeVersion>${gt.nodejs.version}</nodeVersion>
-                <installDirectory>${project.build.directory}</installDirectory>
+                <installDirectory>${gt.nodejs.installDirectory}</installDirectory>
               </configuration>
             </execution>
           </executions>
@@ -251,15 +261,87 @@
         </plugins>
       </build>
     </profile>
-    <!-- Records which lines of the JavaScript helpers the tests execute (see JsCoverage in
+    <!-- Records which lines of JavaScript the tests execute (see JsCoverage in
          org.globaltester.smartcardshell) and writes them to js-coverage/lcov.info in the workspace root.
          Every test JVM adds its counts under the id of this build, so a file left over from an earlier
-         build is replaced, not added to. Scripts of .gt test steps are no files and are not recorded. -->
+         build is replaced, not added to. Covered are the JavaScript files and the scripts of the test cases:
+         a .gt step runs under the path and line of its .gt and is reported against the target/gt-js/<path>.gt.js
+         that the gt-javascript profile below extracts; a .gt without that file is skipped. -->
     <profile>
       <id>jscoverage</id>
       <properties>
         <gt.js.coverage.argLine>"-Dgt.js.coverage.lcov=${project.basedir}/../../js-coverage/lcov.info" "-Dgt.js.coverage.checkoutRoot=${project.basedir}/../.." "-Dgt.js.coverage.run=${maven.build.timestamp}"</gt.js.coverage.argLine>
       </properties>
+    </profile>
+    <!-- Extracts the JavaScript of the test cases (*.gt) into target/gt-js/<path>.gt.js with the lines of the
+         test case unchanged, so SonarQube can analyse it - a .gt is XML to the scanner - and JavaScript
+         coverage recorded for a .gt (JsCoverage in org.globaltester.smartcardshell) has a JavaScript file to
+         be reported against. Active in every project with a TestSuites folder, i.e. the test script bundles;
+         their sonar.sources list target/gt-js. The directory is always created, since the scanner refuses a
+         source folder that does not exist.
+         -DskipGtJavaScript skips the extraction for builds that are never analysed (release builds, quick
+         local runs); the empty directory is still created, so a later analysis does not fail on it.
+         The tool is one JDK-only source file in org.globaltester.dev.tools, compiled here like the coverage
+         completeness check; where that repository is not checked out, the step says so and the build goes on. -->
+    <profile>
+      <id>gt-javascript</id>
+      <activation>
+        <file>
+          <exists>${basedir}/TestSuites</exists>
+        </file>
+      </activation>
+      <properties>
+        <skipGtJavaScript>false</skipGtJavaScript>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <version>${maven-antrun-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>extractGtJavaScript</id>
+                <phase>generate-sources</phase>
+                <goals>
+                  <goal>run</goal>
+                </goals>
+                <configuration>
+                  <target xmlns:if="ant:if" xmlns:unless="ant:unless">
+                    <property name="gtJsSources"
+                      location="${basedir}/../../org.globaltester.dev/org.globaltester.dev.tools/src"/>
+                    <property name="gtJsClasses" location="${project.build.directory}/gt-js-tool"/>
+                    <property name="gtJsOutput" location="${project.build.directory}/gt-js"/>
+                    <available property="gtJsAvailable"
+                      file="${gtJsSources}/org/globaltester/dev/tools/GtJavaScriptExtractor.java"/>
+                    <!-- -DskipGtJavaScript without a value arrives as "true" -->
+                    <condition property="gtJsRun">
+                      <and>
+                        <isset property="gtJsAvailable"/>
+                        <not><istrue value="${skipGtJavaScript}"/></not>
+                      </and>
+                    </condition>
+                    <mkdir dir="${gtJsOutput}"/>
+                    <echo unless:set="gtJsAvailable"
+                      message="org.globaltester.dev is not checked out - the JavaScript of the test cases is not extracted"/>
+                    <echo if:true="${skipGtJavaScript}"
+                      message="skipGtJavaScript is set - the JavaScript of the test cases is not extracted"/>
+                    <mkdir if:set="gtJsRun" dir="${gtJsClasses}"/>
+                    <javac if:set="gtJsRun" srcdir="${gtJsSources}" destdir="${gtJsClasses}" release="17"
+                      debug="false" includeantruntime="false"
+                      includes="org/globaltester/dev/tools/GtJavaScriptExtractor.java"/>
+                    <java if:set="gtJsRun" classname="org.globaltester.dev.tools.GtJavaScriptExtractor"
+                      classpath="${gtJsClasses}" fork="true" failonerror="true">
+                      <arg value="${basedir}"/>
+                      <arg value="${gtJsOutput}"/>
+                    </java>
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
     </profile>
     <profile>
       <id>nodejs-windows</id>
@@ -269,7 +351,7 @@
         </os>
       </activation>
       <properties>
-        <sonar.nodejs.executable>${project.build.directory}/node/node.exe</sonar.nodejs.executable>
+        <sonar.nodejs.executable>${gt.nodejs.installDirectory}/node/node.exe</sonar.nodejs.executable>
       </properties>
     </profile>
   </profiles>
