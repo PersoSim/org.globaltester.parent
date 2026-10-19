@@ -25,7 +25,7 @@
     <sonar.language>java</sonar.language>
     <sonar-maven-plugin.version>4.0.0.4121</sonar-maven-plugin.version>
     <sonar.scm.disabled>true</sonar.scm.disabled>
-	<sonar.exclusions>**/com4j/**,**/comprion/**,**/simulator/legacy/**,**/javacard/**,**/javacardx/**,**/gen/**</sonar.exclusions>
+	<sonar.exclusions>**/com4j/**,**/comprion/**,**/simulator/legacy/**,**/javacard/**,**/javacardx/**,**/gen/**,**/.tycho-consumer-pom.xml</sonar.exclusions>
 
     <sonar.core.coveragePlugin>jacoco</sonar.core.coveragePlugin>
     <sonar.dynamicAnalysis>reuseReports</sonar.dynamicAnalysis>
