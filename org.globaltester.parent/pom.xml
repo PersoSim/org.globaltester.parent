@@ -67,8 +67,11 @@
 
 	<!-- .tycho-consumer-pom.xml is written by the build, one per module, and is not in the repository.
          How many of them exist when the analysis runs depends on which build ran before it, so counting
-         them makes the XML figures jump between analyses without a single source change. -->
-	<sonar.exclusions>**/com4j/**,**/comprion/**,**/simulator/legacy/**,**/javacard/**,**/javacardx/**,**/gen/**,**/.tycho-consumer-pom.xml</sonar.exclusions>
+         them makes the XML figures jump between analyses without a single source change.
+         Helper/kp_*.xml are GlobalPlatform key profiles from OpenSCDP (the JCOP default test keys S-ENC, S-MAC,
+         S-DEK, loaded by the scripts with new Key("kp_default_s-enc.xml")), identical in four script bundles: data,
+         not code. -->
+	<sonar.exclusions>**/com4j/**,**/comprion/**,**/simulator/legacy/**,**/javacard/**,**/javacardx/**,**/gen/**,**/.tycho-consumer-pom.xml,**/Helper/kp_*.xml</sonar.exclusions>
 
     <!-- Both settings below have no effect any more and are kept commented out as a record of what was
          once configured. Checked against the running server (SonarQube 9.9.3, api/settings/list_definitions,
