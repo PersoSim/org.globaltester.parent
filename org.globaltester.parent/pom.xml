@@ -28,6 +28,9 @@
 	<sonar.exclusions>**/com4j/**,**/comprion/**,**/simulator/legacy/**,**/javacard/**,**/javacardx/**,**/gen/**,**/.tycho-consumer-pom.xml</sonar.exclusions>
 	<!-- The e4 application models are XML; without the suffix no analyzer claims them and Sonar skips the files. -->
 	<sonar.xml.file.suffixes>.xml,.xsd,.xsl,.e4xmi</sonar.xml.file.suffixes>
+	<!-- The src entry of the sonar.sources lists below, with its separator: emptied by the profile
+	     sonar-sources-without-src for bundles that have no src folder. -->
+	<gt.sonar.src>src,</gt.sonar.src>
 
     <sonar.core.coveragePlugin>jacoco</sonar.core.coveragePlugin>
     <sonar.dynamicAnalysis>reuseReports</sonar.dynamicAnalysis>
@@ -163,7 +166,11 @@
          set only where its files exist: per profile, activated by the file. Where both files exist both
          profiles are active and the later one wins, so the fragment profile has to stay below the plugin.xml
          one. A bundle with further files sets its own sonar.sources (de.persosim.rcp), which overrides both;
-         the test parent empties it for the test bundles. -->
+         the test parent empties it for the test bundles.
+         src is named through gt.sonar.src: a bundle with a plugin.xml but no src folder (every .doc bundle,
+         whose plugin.xml contributes the help TOC, the test script bundles, the sample specifications) would
+         otherwise abort the analysis with the same error. A profile cannot require two files at once, so the
+         third profile empties gt.sonar.src where src is missing. -->
     <profile>
       <id>sonar-sources-plugin-xml</id>
       <activation>
@@ -172,7 +179,7 @@
         </file>
       </activation>
       <properties>
-        <sonar.sources>pom.xml,src,plugin.xml</sonar.sources>
+        <sonar.sources>pom.xml,${gt.sonar.src}plugin.xml</sonar.sources>
       </properties>
     </profile>
     <profile>
@@ -183,7 +190,18 @@
         </file>
       </activation>
       <properties>
-        <sonar.sources>pom.xml,src,plugin.xml,fragment.e4xmi</sonar.sources>
+        <sonar.sources>pom.xml,${gt.sonar.src}plugin.xml,fragment.e4xmi</sonar.sources>
+      </properties>
+    </profile>
+    <profile>
+      <id>sonar-sources-without-src</id>
+      <activation>
+        <file>
+          <missing>${basedir}/src</missing>
+        </file>
+      </activation>
+      <properties>
+        <gt.sonar.src></gt.sonar.src>
       </properties>
     </profile>
     <profile>
