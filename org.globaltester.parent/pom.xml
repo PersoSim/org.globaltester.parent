@@ -201,7 +201,7 @@
         </file>
       </activation>
       <properties>
-        <gt.sonar.src></gt.sonar.src>
+        <gt.sonar.src/>
       </properties>
     </profile>
     <profile>
