@@ -35,15 +35,7 @@
     <!-- The SWT fragment of the machine the tests run on has to be the first one on the test classpath.
          org.globaltester.parent configures all five target environments, because the product is materialized
          for all of them, and a test bundle inherits that: Tycho then puts all five SWT fragments on one flat
-         classpath, in the order of that list, and org.eclipse.swt.internal.Library is loaded from whichever
-         comes first. With linux listed first, every test on Windows that touches an SWT class fails with
-         "Could not load SWT library ... swt-gtk-<n>.dll". So the list is the same five, only rotated so that
-         the running platform leads. Alternatives that do not work: cutting the list down to one environment
-         leaves the other four fragments on the classpath (the target definition is read in feature mode, so
-         the RCP feature brings them all in), removing them with <filters> breaks the resolution
-         (org.eclipse.swt requires each fragment under a platform filter), doing both at once breaks the
-         resolution of other bundles, and maven-surefire's classpathDependencyExcludes never sees these
-         entries because Tycho hands surefire raw classpath elements, not Maven artifacts.
+         while the same run was green on Linux for that very reason. So the list is the same five, only
          A platform none of these profiles matches keeps the inherited order. -->
     <profile>
       <id>test-swt-fragment-windows-x86-64</id>
