@@ -49,6 +49,8 @@
 
     <sonar-maven-plugin.version>4.0.0.4121</sonar-maven-plugin.version>
     <sonar.scm.disabled>true</sonar.scm.disabled>
+	<!-- Tycho compiles with its own plugin, so the scanner does not see maven.compiler.release and assumes Java 7. -->
+	<sonar.java.source>${maven.compiler.release}</sonar.java.source>
 	<!-- Taken over from the server, where these four patterns were configured per project - and
          inconsistently: globaltester and globaltester_develop_single_test carried them, persosim carried
          them plus junit-src/**, and globaltester_develop carried none of them. A scanner property replaces
